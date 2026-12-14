@@ -1,0 +1,1780 @@
+ <!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>夜市炭烤麻糬王 - 台灣夜市擺攤大賽</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            background-color: #1a0f0a;
+            color: #fff8eb;
+            overflow-x: hidden;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* 夜市燈籠搖曳動畫 */
+        @keyframes lanternSway {
+            0%, 100% { transform: rotate(-4deg); }
+            50% { transform: rotate(4deg); }
+        }
+        .lantern {
+            transform-origin: top center;
+            animation: lanternSway 3.5s ease-in-out infinite;
+        }
+        .lantern-delay {
+            animation-delay: 1.7s;
+        }
+
+        /* 炭火閃爍光暈 */
+        @keyframes charcoalGlow {
+            0%, 100% { filter: drop-shadow(0 0 12px rgba(255, 87, 34, 0.7)); }
+            50% { filter: drop-shadow(0 0 24px rgba(255, 193, 7, 0.9)); }
+        }
+        .charcoal-glow {
+            animation: charcoalGlow 1.8s infinite alternate;
+        }
+
+        /* 氣泡彈出動畫 */
+        @keyframes popIn {
+            0% { transform: scale(0.7) translateY(10px); opacity: 0; }
+            80% { transform: scale(1.05) translateY(-2px); opacity: 1; }
+            100% { transform: scale(1) translateY(0); opacity: 1; }
+        }
+        .pop-in {
+            animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+
+        /* 浮動得分文字 */
+        @keyframes floatUp {
+            0% { transform: translateY(0) scale(1); opacity: 1; }
+            100% { transform: translateY(-50px) scale(1.2); opacity: 0; }
+        }
+        .float-score {
+            animation: floatUp 1.1s ease-out forwards;
+            pointer-events: none;
+        }
+
+        /* 招牌霓虹閃爍 */
+        .neon-sign {
+            text-shadow: 0 0 5px #ff9800, 0 0 15px #ff5722, 0 0 30px #e65100;
+        }
+
+        /* 遊戲按鈕立體感 */
+        .btn-arcade {
+            transition: all 0.1s ease;
+            box-shadow: 0 4px 0 rgba(0, 0, 0, 0.4);
+        }
+        .btn-arcade:active {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 rgba(0, 0, 0, 0.4);
+        }
+
+        /* 自訂捲軸 */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #2d1a12; }
+        ::-webkit-scrollbar-thumb { background: #d97706; border-radius: 3px; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between bg-gradient-to-b from-[#1f100a] via-[#2c160d] to-[#140a06]">
+
+    <!-- 頂部夜市招牌與燈籠裝飾 -->
+    <header class="relative w-full bg-[#3a180e] border-b-4 border-amber-600 shadow-2xl px-3 py-2 flex items-center justify-between z-20">
+        <!-- 左側紅燈籠 -->
+        <div class="flex items-center space-x-2">
+            <div class="lantern hidden sm:flex flex-col items-center">
+                <div class="w-1 h-2 bg-amber-400"></div>
+                <div class="w-8 h-10 bg-gradient-to-b from-red-600 to-red-800 rounded-full border-2 border-amber-400 flex items-center justify-center shadow-lg">
+                    <span class="text-xs font-black text-amber-300">夜市</span>
+                </div>
+            </div>
+            <div>
+                <h1 class="text-lg sm:text-2xl font-black tracking-wider text-amber-300 neon-sign flex items-center gap-1">
+                    <span>🍡 炭烤麻糬王</span>
+                </h1>
+                <p class="text-[11px] text-amber-200/80 hidden sm:block">台灣夜市擺攤爭霸戰</p>
+            </div>
+        </div>
+
+        <!-- 中央比賽狀態欄 (計時器 & 玩家積分) -->
+        <div id="hud-panel" class="hidden flex items-center gap-2 sm:gap-5 bg-black/50 px-3 py-1.5 rounded-2xl border border-amber-500/40">
+            <div class="text-center">
+                <div class="text-[10px] text-amber-300">剩餘時間</div>
+                <div id="timer-display" class="text-xl sm:text-2xl font-black text-white font-mono">01:30</div>
+            </div>
+            <div class="h-7 w-[1px] bg-amber-500/30"></div>
+            <div class="text-center">
+                <div class="text-[10px] text-amber-300">我的積分</div>
+                <div id="score-display" class="text-xl sm:text-2xl font-black text-amber-400 font-mono">0</div>
+            </div>
+            <div class="hidden md:block text-center">
+                <div class="text-[10px] text-emerald-300">連擊 Combo</div>
+                <div id="combo-display" class="text-lg font-black text-emerald-400">0x</div>
+            </div>
+        </div>
+
+        <!-- 右側功能按鈕 -->
+        <div class="flex items-center gap-2">
+            <button id="btn-encyclopedia" class="btn-arcade bg-amber-600 hover:bg-amber-500 text-white text-xs sm:text-sm font-bold px-3 py-2 rounded-xl flex items-center gap-1">
+                <span>📖</span><span class="hidden sm:inline">麻糬圖鑑</span>
+                <span id="dex-count-badge" class="bg-black/40 px-1.5 py-0.5 rounded-full text-[11px]">0/14</span>
+            </button>
+            <button id="btn-sound" class="btn-arcade bg-stone-700 hover:bg-stone-600 text-white text-sm p-2 rounded-xl" title="音效開關">
+                🔊
+            </button>
+            <button id="btn-quit" class="hidden btn-arcade bg-red-700 hover:bg-red-600 text-white text-xs font-bold px-2.5 py-2 rounded-xl">
+                結束
+            </button>
+        </div>
+    </header>
+
+    <!-- 主遊戲內容區 -->
+    <main class="flex-1 flex flex-col max-w-6xl w-full mx-auto px-2 sm:px-4 py-2 gap-2 relative">
+
+        <!-- 1. 開場設定與大廳畫面 -->
+        <section id="lobby-screen" class="my-auto bg-[#2a150e]/95 border-2 border-amber-500/60 rounded-3xl p-5 sm:p-8 shadow-2xl max-w-2xl w-full mx-auto pop-in">
+            <div class="text-center mb-6">
+                <span class="inline-block bg-red-600 text-amber-200 text-xs font-black px-3 py-1 rounded-full mb-2 tracking-widest">TAIWAN NIGHT MARKET</span>
+                <h2 class="text-3xl sm:text-4xl font-black text-amber-300 mb-2">🍡 台灣夜市炭烤麻糬大賽</h2>
+                <p class="text-sm text-amber-100/80">掌控炭火翻面、淋上濃郁醬料與奇特配料，與4位攤主同場競技！</p>
+            </div>
+
+            <!-- 比賽自訂設定 -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6 bg-black/30 p-4 rounded-2xl border border-amber-500/20">
+                <div>
+                    <label class="block text-xs font-bold text-amber-300 mb-1.5">⏱️ 比賽時間設定</label>
+                    <select id="setting-duration" class="w-full bg-stone-800 border border-amber-500/40 rounded-xl px-3 py-2 text-sm font-bold text-white focus:outline-none">
+                        <option value="60">60 秒 (快節奏衝刺)</option>
+                        <option value="90" selected>90 秒 (標準夜市賽)</option>
+                        <option value="120">120 秒 (耐力持久戰)</option>
+                        <option value="180">180 秒 (夜市霸主馬拉松)</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-amber-300 mb-1.5">🔥 客人耐性與難度</label>
+                    <select id="setting-difficulty" class="w-full bg-stone-800 border border-amber-500/40 rounded-xl px-3 py-2 text-sm font-bold text-white focus:outline-none">
+                        <option value="easy">觀光客模式 (耐性高、好說話)</option>
+                        <option value="normal" selected>在地老饕模式 (標準節奏)</option>
+                        <option value="hard">尖峰排隊潮 (客人超急、挑剔)</option>
+                    </select>
+                </div>
+                <div class="sm:col-span-2">
+                    <label class="block text-xs font-bold text-amber-300 mb-1.5">🏮 您的攤位名稱</label>
+                    <input id="setting-player-name" type="text" maxlength="10" value="阿明炭烤麻糬" placeholder="輸入攤位名字..." class="w-full bg-stone-800 border border-amber-500/40 rounded-xl px-3 py-2 text-sm font-bold text-white focus:outline-none">
+                </div>
+            </div>
+
+            <!-- 4人連線房間 / 單人 AI 對戰切換 -->
+            <div class="space-y-3">
+                <button id="btn-start-solo" class="w-full btn-arcade bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-stone-950 font-black text-lg py-3.5 rounded-2xl shadow-lg flex items-center justify-center gap-2">
+                    <span>🔥 開始 4 人夜市錦標賽 (對戰 3 位 AI 攤主)</span>
+                </button>
+
+                <div class="relative flex py-1 items-center">
+                    <div class="flex-grow border-t border-amber-500/20"></div>
+                    <span class="flex-shrink mx-3 text-xs text-amber-300/70">或 4 人即時連線對戰</span>
+                    <div class="flex-grow border-t border-amber-500/20"></div>
+                </div>
+
+                <!-- 連線對戰區塊 -->
+                <div id="multiplayer-lobby-box" class="bg-black/40 p-4 rounded-2xl border border-amber-500/30">
+                    <div id="mp-idle-controls" class="flex flex-col sm:flex-row gap-2">
+                        <button id="btn-create-room" class="flex-1 btn-arcade bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2.5 px-4 rounded-xl text-sm">
+                            🏠 建立 4 人連線房間
+                        </button>
+                        <div class="flex flex-1 gap-1.5">
+                            <input id="input-room-code" type="text" maxlength="6" placeholder="輸入房號" class="w-full bg-stone-800 border border-stone-600 rounded-xl px-3 py-2 text-sm uppercase font-mono text-center text-white">
+                            <button id="btn-join-room" class="btn-arcade bg-sky-600 hover:bg-sky-500 text-white font-bold px-4 py-2 rounded-xl text-sm whitespace-nowrap">
+                                加入
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 等待房間內畫面 -->
+                    <div id="mp-room-waiting" class="hidden space-y-3">
+                        <div class="flex items-center justify-between bg-amber-950/60 px-3 py-2 rounded-xl border border-amber-500/40">
+                            <div>
+                                <span class="text-xs text-amber-300">房間代碼：</span>
+                                <span id="display-room-code" class="text-lg font-black font-mono text-white tracking-widest select-all">----</span>
+                            </div>
+                            <button id="btn-copy-room" class="text-xs bg-amber-600 hover:bg-amber-500 px-2.5 py-1 rounded-lg font-bold">複製房號</button>
+                        </div>
+                        <div id="mp-player-list" class="grid grid-cols-2 gap-2 text-xs">
+                            <!-- 動態填入玩家 -->
+                        </div>
+                        <div class="flex gap-2">
+                            <button id="btn-mp-start-now" class="flex-1 btn-arcade bg-orange-500 hover:bg-orange-400 text-stone-950 font-black py-2.5 rounded-xl text-sm">
+                                🚀 立即開始比賽 (不足4人由AI補位)
+                            </button>
+                            <button id="btn-leave-room" class="btn-arcade bg-stone-700 hover:bg-stone-600 text-white font-bold px-3 py-2.5 rounded-xl text-sm">
+                                離開
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 2. 遊戲進行中主畫面 -->
+        <section id="game-screen" class="hidden flex-1 flex flex-col gap-2">
+            
+            <!-- 頂部：4位參賽攤主即時排名條 -->
+            <div id="live-leaderboard" class="grid grid-cols-4 gap-1.5 sm:gap-3 bg-black/50 p-2 rounded-2xl border border-amber-500/30">
+                <!-- 動態產生4位玩家進度卡片 -->
+            </div>
+
+            <!-- 中上區：夜市客人排隊與互動區 -->
+            <div class="bg-gradient-to-b from-[#361b12] to-[#26120b] rounded-2xl border-2 border-amber-600/50 p-2.5 sm:p-3 shadow-inner relative">
+                <div class="flex items-center justify-between mb-1.5">
+                    <span class="text-xs font-bold text-amber-300 flex items-center gap-1">
+                        <span>👥 攤位前排隊客人</span>
+                        <span class="text-[11px] text-amber-200/60 font-normal">(點擊客人可安撫互動，將成品拖曳或點擊「出餐」交給指定客人)</span>
+                    </span>
+                    <span id="order-stats" class="text-xs text-amber-200/80">完成: 0 | 失誤: 0</span>
+                </div>
+                <div id="customers-container" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 min-h-[125px]">
+                    <!-- 動態生成 3 位客人卡片 -->
+                </div>
+            </div>
+
+            <!-- 下半部：炭火燒烤架 (Canvas) + 調味盤子工作台 -->
+            <div class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-3 items-stretch">
+                
+                <!-- 左側 7 欄：炭火燒烤架互動區 -->
+                <div class="lg:col-span-7 bg-[#1c0e09] rounded-2xl border-2 border-orange-600/60 p-3 flex flex-col justify-between relative shadow-2xl">
+                    <div class="flex items-center justify-between mb-1">
+                        <div class="flex items-center gap-2">
+                            <span class="text-sm font-black text-orange-400">🔥 炭火燒烤架</span>
+                            <span class="text-[11px] bg-orange-950 text-orange-200 px-2 py-0.5 rounded-full border border-orange-500/30">點擊空位放麻糬 / 點擊麻糬翻面</span>
+                        </div>
+                        <button id="btn-add-mochi" class="btn-arcade bg-amber-500 hover:bg-amber-400 text-stone-950 text-xs font-black px-3 py-1.5 rounded-xl flex items-center gap-1">
+                            <span>➕ 放上生麻糬</span>
+                        </button>
+                    </div>
+
+                    <!-- 燒烤架 Canvas 容器 -->
+                    <div id="grill-wrapper" class="relative w-full h-48 sm:h-56 rounded-xl overflow-hidden border border-stone-700 charcoal-glow cursor-pointer">
+                        <canvas id="grill-canvas" class="w-full h-full block"></canvas>
+                    </div>
+
+                    <!-- 烤網下方快捷操作提示 -->
+                    <div class="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-amber-200/80">
+                        <div class="flex items-center gap-3">
+                            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-white inline-block"></span>生白</span>
+                            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-amber-300 inline-block"></span>Q彈微焦(最佳)</span>
+                            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-amber-700 inline-block"></span>焦香酥脆</span>
+                            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-stone-900 border border-stone-500 inline-block"></span>烤焦黑炭</span>
+                        </div>
+                        <span class="text-amber-400 font-bold">💡 雙面都要烤熟才好吃喔！</span>
+                    </div>
+                </div>
+
+                <!-- 右側 5 欄：裝盤與醬料/撒粉調味台 -->
+                <div class="lg:col-span-5 bg-[#2a160e] rounded-2xl border-2 border-amber-500/60 p-3 flex flex-col justify-between shadow-2xl">
+                    <div>
+                        <div class="flex items-center justify-between mb-1.5">
+                            <span class="text-sm font-black text-amber-300">🍽️ 調味裝盤台</span>
+                            <div class="flex gap-1.5">
+                                <button id="btn-trash-plate" class="btn-arcade bg-stone-700 hover:bg-red-700 text-white text-xs font-bold px-2.5 py-1 rounded-lg">
+                                    🗑️ 倒掉重做
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- 盤子預覽 Canvas (顯示淋醬與撒粉粒子動畫) -->
+                        <div id="plate-wrapper" class="relative w-full h-32 sm:h-36 bg-[#1b0e09] rounded-xl border border-amber-500/30 overflow-hidden mb-2">
+                            <canvas id="plate-canvas" class="w-full h-full block"></canvas>
+                            <div id="plate-status-tag" class="absolute top-2 left-2 bg-black/60 text-amber-200 text-[11px] px-2 py-0.5 rounded-md pointer-events-none">
+                                盤子空空的，請從烤網夾起麻糬
+                            </div>
+                        </div>
+
+                        <!-- 醬料與配料按鈕區 -->
+                        <div class="space-y-1.5">
+                            <div class="text-[11px] font-bold text-amber-300/90">🍯 經典與奇特淋醬 (點擊淋上)：</div>
+                            <div class="grid grid-cols-4 gap-1.5" id="sauce-buttons">
+                                <!-- 動態生成醬料按鈕 -->
+                            </div>
+
+                            <div class="text-[11px] font-bold text-amber-300/90 pt-1">🥜 撒粉與配料 (點擊撒上)：</div>
+                            <div class="grid grid-cols-4 gap-1.5" id="topping-buttons">
+                                <!-- 動態生成配料按鈕 -->
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 出餐按鈕區 -->
+                    <div class="mt-3 pt-2 border-t border-amber-500/20">
+                        <div class="text-[11px] text-amber-200/80 mb-1.5 text-center">👇 做好後點擊要交給哪位客人：</div>
+                        <div id="serve-buttons" class="grid grid-cols-3 gap-2">
+                            <button data-slot="0" class="serve-btn btn-arcade bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 text-white font-black py-2 rounded-xl text-xs">
+                                交給 1 號客人
+                            </button>
+                            <button data-slot="1" class="serve-btn btn-arcade bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 text-white font-black py-2 rounded-xl text-xs">
+                                交給 2 號客人
+                            </button>
+                            <button data-slot="2" class="serve-btn btn-arcade bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 text-white font-black py-2 rounded-xl text-xs">
+                                交給 3 號客人
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. 4人排名結算畫面 -->
+        <section id="result-screen" class="hidden my-auto bg-[#2a150e]/95 border-2 border-amber-400 rounded-3xl p-5 sm:p-8 shadow-2xl max-w-3xl w-full mx-auto pop-in">
+            <div class="text-center mb-5">
+                <div class="text-4xl mb-1">🏆</div>
+                <h2 class="text-2xl sm:text-3xl font-black text-amber-300">夜市炭烤麻糬大賽 — 最終排名</h2>
+                <p id="result-subtitle" class="text-xs sm:text-sm text-amber-200/80 mt-1">比賽結束！看看誰才是今晚的夜市麻糬霸主</p>
+            </div>
+
+            <!-- 4人排名列表 -->
+            <div id="final-rankings" class="space-y-3 mb-6">
+                <!-- 動態生成第1~4名 -->
+            </div>
+
+            <div class="flex flex-col sm:flex-row gap-3 justify-center">
+                <button id="btn-play-again" class="btn-arcade bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-stone-950 font-black px-8 py-3 rounded-2xl text-base">
+                    🔄 再來一局
+                </button>
+                <button id="btn-open-dex-result" class="btn-arcade bg-amber-800 hover:bg-amber-700 text-amber-100 font-bold px-6 py-3 rounded-2xl text-base">
+                    📖 查看解鎖的麻糬圖鑑
+                </button>
+            </div>
+        </section>
+    </main>
+
+    <!-- 浮動提示訊息容器 (Toast / 自訂訊息框，絕不使用 alert) -->
+    <div id="toast-container" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 flex flex-col items-center gap-2 pointer-events-none w-full max-w-md px-4"></div>
+
+    <!-- 麻糬圖鑑彈窗 Modal -->
+    <div id="encyclopedia-modal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-6">
+        <div class="bg-[#28140d] border-2 border-amber-500 rounded-3xl max-w-3xl w-full max-h-[85vh] flex flex-col shadow-2xl pop-in">
+            <div class="p-4 sm:p-5 border-b border-amber-500/30 flex items-center justify-between">
+                <div>
+                    <h3 class="text-xl sm:text-2xl font-black text-amber-300 flex items-center gap-2">
+                        <span>📖 台灣夜市烤麻糬圖鑑</span>
+                        <span id="modal-dex-progress" class="text-xs bg-amber-600 text-white px-2.5 py-0.5 rounded-full">0 / 14</span>
+                    </h3>
+                    <p class="text-xs text-amber-200/70 mt-0.5">嘗試不同的火候與醬料配料組合，解鎖隱藏的變異傳說麻糬！</p>
+                </div>
+                <button id="btn-close-dex" class="btn-arcade bg-stone-700 hover:bg-stone-600 text-white w-9 h-9 rounded-full font-black">✕</button>
+            </div>
+            <div id="dex-grid" class="p-4 sm:p-5 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <!-- 動態產生圖鑑卡片 -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Firebase SDK (用於4人即時連線對戰) -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, getDoc, updateDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // ==========================================
+        // 1. 音效合成器 (Web Audio API，無外部依賴)
+        // ==========================================
+        class NightMarketAudio {
+            constructor() {
+                this.ctx = null;
+                this.enabled = true;
+                this.bgmInterval = null;
+            }
+            init() {
+                if (!this.ctx) {
+                    const AudioContext = window.AudioContext || window.webkitAudioContext;
+                    this.ctx = new AudioContext();
+                }
+                if (this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            }
+            toggle() {
+                this.enabled = !this.enabled;
+                if (!this.enabled) this.stopBGM();
+                return this.enabled;
+            }
+            playTone(freq, type, duration, vol = 0.15, slideTo = null) {
+                if (!this.enabled) return;
+                this.init();
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+                if (slideTo) {
+                    osc.frequency.exponentialRampToValueAtTime(slideTo, this.ctx.currentTime + duration);
+                }
+                gain.gain.setValueAtTime(vol, this.ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start();
+                osc.stop(this.ctx.currentTime + duration);
+            }
+            playNoise(duration, filterFreq = 1000, vol = 0.1) {
+                if (!this.enabled) return;
+                this.init();
+                const bufferSize = this.ctx.sampleRate * duration;
+                const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+                const data = buffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+                const noise = this.ctx.createBufferSource();
+                noise.buffer = buffer;
+                const filter = this.ctx.createBiquadFilter();
+                filter.type = 'bandpass';
+                filter.frequency.value = filterFreq;
+                const gain = this.ctx.createGain();
+                gain.gain.setValueAtTime(vol, this.ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
+                noise.connect(filter);
+                filter.connect(gain);
+                gain.connect(this.ctx.destination);
+                noise.start();
+            }
+            // 遊戲專屬音效
+            sizzle() { this.playNoise(0.25, 2800, 0.08); } // 放上烤網滋滋聲
+            flip() { this.playTone(260, 'triangle', 0.14, 0.2, 480); } // 翻面聲
+            sauce() { this.playTone(420, 'sine', 0.18, 0.18, 190); } // 淋醬啵滋聲
+            sprinkle() { this.playNoise(0.15, 4500, 0.12); } // 灑粉沙沙聲
+            success() {
+                this.playTone(523.25, 'triangle', 0.12, 0.2);
+                setTimeout(() => this.playTone(659.25, 'triangle', 0.12, 0.2), 90);
+                setTimeout(() => this.playTone(783.99, 'triangle', 0.25, 0.25), 180);
+            }
+            fail() {
+                this.playTone(200, 'sawtooth', 0.25, 0.2, 110);
+            }
+            burnWarning() {
+                this.playTone(880, 'square', 0.08, 0.08);
+            }
+            startBGM() {
+                if (!this.enabled || this.bgmInterval) return;
+                this.init();
+                const notes = [261.63, 293.66, 329.63, 392.00, 440.00, 392.00, 329.63, 293.66];
+                let step = 0;
+                this.bgmInterval = setInterval(() => {
+                    if (!this.enabled) return;
+                    const freq = notes[step % notes.length];
+                    this.playTone(freq, 'sine', 0.18, 0.04);
+                    if (step % 2 === 0) this.playTone(freq / 2, 'triangle', 0.2, 0.04);
+                    step++;
+                }, 320);
+            }
+            stopBGM() {
+                if (this.bgmInterval) {
+                    clearInterval(this.bgmInterval);
+                    this.bgmInterval = null;
+                }
+            }
+        }
+        const sfx = new NightMarketAudio();
+
+        // ==========================================
+        // 2. 遊戲資料定義 (醬料、配料、客人、圖鑑)
+        // ==========================================
+        const SAUCES = [
+            { id: 'condensed_milk', name: '香濃煉乳', color: '#fffbeb', border: '#fcd34d', icon: '🥛', exotic: false },
+            { id: 'chocolate', name: '巧克力醬', color: '#451a03', border: '#78350f', icon: '🍫', exotic: false },
+            { id: 'strawberry', name: '草莓果醬', color: '#f43f5e', border: '#fda4af', icon: '🍓', exotic: false },
+            { id: 'boba', name: '珍珠奶茶醬', color: '#b45309', border: '#fbbf24', icon: '🧋', exotic: true },
+            { id: 'coriander', name: '香菜青醬', color: '#16a34a', border: '#4ade80', icon: '🌿', exotic: true },
+            { id: 'wasabi', name: '嗆辣芥末', color: '#84cc16', border: '#bef264', icon: '🟢', exotic: true },
+            { id: 'mala', name: '麻辣紅油', color: '#dc2626', border: '#f87171', icon: '🌶️', exotic: true }
+        ];
+
+        const TOPPINGS = [
+            { id: 'peanut', name: '古早花生粉', color: '#d97706', particle: '#f59e0b', icon: '🥜', exotic: false },
+            { id: 'sesame', name: '黑芝麻粉', color: '#1c1917', particle: '#44403c', icon: '⚫', exotic: false },
+            { id: 'seaweed', name: '日式海苔粉', color: '#15803d', particle: '#22c55e', icon: '🍃', exotic: false },
+            { id: 'century_egg', name: '皮蛋碎塊', color: '#3f6212', particle: '#1a2e05', icon: '🥚', exotic: true }
+        ];
+
+        const CUSTOMER_TYPES = [
+            { type: 'office', name: '趕車上班族', avatar: '🧑‍💼', patienceMult: 0.85, quotes: ['老闆快一點，我要趕捷運！', '加班好累，需要糖分療癒～', '這烤麻糬香氣太逼人了吧！'] },
+            { type: 'couple', name: '放閃學生情侶', avatar: '👩‍❤️‍👨', patienceMult: 1.15, quotes: ['寶貝我們一人吃一口好不好～', '老闆幫我們烤得白白胖胖的喔！', '這個拍照打卡一定超好看！'] },
+            { type: 'foodie', name: '挑剔美食家', avatar: '🧐', patienceMult: 0.9, quotes: ['炭火的焦香與麻糬的Q度是靈魂所在。', '千萬別給我烤焦，我舌頭很利。', '讓我見識一下台灣夜市的水準！'] },
+            { type: 'tourist', name: '熱情外國觀光客', avatar: '📸', patienceMult: 1.25, quotes: ['Sugoi! Taiwan Night Market!', '我想挑戰最特別的台灣口味！', '這白白的雲朵在烤網上膨脹好神奇！'] },
+            { type: 'uncle', name: '豪邁夜市大叔', avatar: '🧔', patienceMult: 1.0, quotes: ['少年仔，花生粉幫我加爆！', '我每天下班都要來吃兩串！', '火候夠旺喔，讚啦！'] }
+        ];
+
+        // 14種麻糬成品與變異圖鑑
+        const MOCHI_DEX = [
+            { id: 'classic_peanut', name: '經典煉乳花生麻糬', icon: '🍡', rarity: '經典', desc: '台灣夜市不敗王者！外酥內軟的白胖麻糬，淋上煉乳再裹滿香氣十足的花生粉。' },
+            { id: 'sesame_milk', name: '濃郁黑芝麻煉乳燒', icon: '⚫', rarity: '經典', desc: '養生又邪惡的組合，黑芝麻的炭焙香氣與煉乳完美融合。' },
+            { id: 'choco_lover', name: '雙倍可可甜蜜麻糬', icon: '🍫', rarity: '經典', desc: '苦甜巧克力醬融化在熱騰騰的麻糬上，小朋友的最愛。' },
+            { id: 'berry_sweet', name: '初戀草莓甜心燒', icon: '🍓', rarity: '經典', desc: '酸酸甜甜的草莓果醬，吃一口彷彿回到高中放學的夜市街頭。' },
+            { id: 'japanese_nori', name: '日式海苔磯邊燒', icon: '🍃', rarity: '經典', desc: '微焦的麻糬撒上翠綠海苔粉，鹹香滋味讓人一口接一口。' },
+            { id: 'boba_mania', name: '珍奶控狂喜麻糬', icon: '🧋', rarity: '特色', desc: '把台灣兩大國民美食合而為一！Q彈麻糬配上黑糖珍珠醬，雙倍Q彈！' },
+            { id: 'coriander_god', name: '香菜教主聖物', icon: '🌿', rarity: '奇特', desc: '滿滿的香菜青醬！香菜控視為人間美味，反香菜聯盟則會當場報警。' },
+            { id: 'wasabi_shock', name: '直衝腦門芥末燒', icon: '🟢', rarity: '奇特', desc: '外表看起來像抹茶，咬下去眼淚直接噴出來，提神醒腦第一名。' },
+            { id: 'mala_fire', name: '川味麻辣紅油麻糬', icon: '🌶️', rarity: '奇特', desc: '又甜又糯又麻辣！舌頭在冰火五重天之間反覆橫跳。' },
+            { id: 'century_egg_special', name: '暗黑皮蛋豆腐風麻糬', icon: '🥚', rarity: '奇特', desc: '在烤麻糬上放皮蛋碎，這創意連義大利人都看傻了眼。' },
+            { id: 'raw_dough', name: '生麵糰黏牙怪', icon: '🫠', rarity: '失敗變異', desc: '根本還沒烤熟就急著出餐！黏在牙齒上扯都扯不下來。' },
+            { id: 'charcoal_brick', name: '備長炭黑炭塊', icon: '🪨', rarity: '失敗變異', desc: '烤太久已經完全碳化了！拿去當燃料可能比拿來吃還有用。' },
+            { id: 'bioweapon', name: '夜市生化武器', icon: '☣️', rarity: '傳說變異', desc: '同時加入了多種互相衝突的奇特醬料，散發出紫色毒氣的禁忌料理！' },
+            { id: 'god_mochi', name: '神級黃金爆漿麻糬', icon: '👑', rarity: '傳說', desc: '雙面都達到完美金黃微焦的極致火候，散發著食神降臨般的聖光！' }
+        ];
+
+        // ==========================================
+        // 3. 遊戲核心狀態與全域變數
+        // ==========================================
+        const state = {
+            mode: 'solo', // 'solo' | 'multi'
+            playerName: '阿明炭烤麻糬',
+            duration: 90,
+            difficulty: 'normal',
+            timeLeft: 90,
+            score: 0,
+            combo: 0,
+            completedCount: 0,
+            failedCount: 0,
+            isPlaying: false,
+            timerId: null,
+            aiTimerId: null,
+
+            // 烤網上的 4 個烤位
+            grillSlots: [null, null, null, null],
+
+            // 盤子上的麻糬狀態
+            plateMochi: null, // { topCook, bottomCook, sauces: [], toppings: [], particles: [] }
+
+            // 3 位排隊客人
+            customers: [null, null, null],
+
+            // 4 位參賽者 (自己 + 3位AI或連線玩家)
+            players: [],
+
+            // 已解鎖圖鑑 ID 集合
+            unlockedDex: new Set(JSON.parse(localStorage.getItem('night_market_mochi_dex') || '[]')),
+
+            // 連線相關
+            roomId: null,
+            userId: null,
+            unsubRoom: null
+        };
+
+        // ==========================================
+        // 4. Firebase 連線初始化 (支援4人即時對戰)
+        // ==========================================
+        let db = null;
+        let auth = null;
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'night-market-mochi-default';
+
+        async function initFirebase() {
+            try {
+                if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+                    const firebaseConfig = JSON.parse(__firebase_config);
+                    const app = initializeApp(firebaseConfig);
+                    auth = getAuth(app);
+                    db = getFirestore(app);
+                    if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                        await signInWithCustomToken(auth, __initial_auth_token);
+                    } else {
+                        await signInAnonymously(auth);
+                    }
+                    state.userId = auth.currentUser?.uid || ('user_' + Math.random().toString(36).slice(2, 9));
+                } else {
+                    state.userId = 'local_' + Math.random().toString(36).slice(2, 9);
+                }
+            } catch (e) {
+                console.warn('連線服務未啟用，將自動使用單機/AI模式:', e);
+                state.userId = 'local_' + Math.random().toString(36).slice(2, 9);
+            }
+        }
+        initFirebase();
+
+        // ==========================================
+        // 5. UI 提示與圖鑑系統
+        // ==========================================
+        function showToast(msg, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const el = document.createElement('div');
+            const colors = {
+                info: 'bg-stone-800 border-amber-400 text-amber-100',
+                success: 'bg-emerald-800 border-emerald-400 text-white',
+                error: 'bg-red-800 border-red-400 text-white',
+                warn: 'bg-amber-700 border-yellow-300 text-white'
+            };
+            el.className = `pop-in px-4 py-2 rounded-2xl border-2 shadow-xl text-xs sm:text-sm font-bold text-center ${colors[type] || colors.info}`;
+            el.textContent = msg;
+            container.appendChild(el);
+            setTimeout(() => {
+                el.style.opacity = '0';
+                el.style.transition = 'opacity 0.3s';
+                setTimeout(() => el.remove(), 300);
+            }, 2200);
+        }
+
+        function unlockMochiDex(dexId) {
+            if (!dexId || state.unlockedDex.has(dexId)) return;
+            state.unlockedDex.add(dexId);
+            localStorage.setItem('night_market_mochi_dex', JSON.stringify([...state.unlockedDex]));
+            updateDexBadge();
+            const item = MOCHI_DEX.find(d => d.id === dexId);
+            if (item) {
+                showToast(`🎉 解鎖新圖鑑：【${item.name}】！`, 'warn');
+            }
+        }
+
+        function updateDexBadge() {
+            const count = state.unlockedDex.size;
+            const total = MOCHI_DEX.length;
+            document.getElementById('dex-count-badge').textContent = `${count}/${total}`;
+            document.getElementById('modal-dex-progress').textContent = `${count} / ${total}`;
+        }
+
+        function renderEncyclopedia() {
+            const grid = document.getElementById('dex-grid');
+            grid.innerHTML = '';
+            MOCHI_DEX.forEach(item => {
+                const unlocked = state.unlockedDex.has(item.id);
+                const rarityColors = {
+                    '經典': 'bg-amber-700 text-amber-100',
+                    '特色': 'bg-sky-700 text-sky-100',
+                    '奇特': 'bg-purple-700 text-purple-100',
+                    '失敗變異': 'bg-stone-700 text-stone-300',
+                    '傳說變異': 'bg-rose-700 text-rose-100',
+                    '傳說': 'bg-yellow-500 text-stone-950'
+                };
+                const card = document.createElement('div');
+                card.className = `p-3.5 rounded-2xl border flex items-start gap-3 ${unlocked ? 'bg-[#361c12] border-amber-500/50' : 'bg-black/40 border-stone-800 opacity-65'}`;
+                card.innerHTML = `
+                    <div class="w-12 h-12 rounded-xl bg-black/50 flex items-center justify-center text-2xl shrink-0 border border-white/10 ${unlocked ? '' : 'grayscale brightness-0 invert opacity-30'}">
+                        ${unlocked ? item.icon : '❓'}
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <h4 class="font-black text-sm ${unlocked ? 'text-amber-300' : 'text-stone-400'}">${unlocked ? item.name : '？？？ (尚未發現)'}</h4>
+                            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${rarityColors[item.rarity] || 'bg-stone-700'}">${item.rarity}</span>
+                        </div>
+                        <p class="text-xs text-amber-100/75 mt-1 leading-relaxed">
+                            ${unlocked ? item.desc : '嘗試不同的烤網火候與醬料配料組合來解鎖此圖鑑！'}
+                        </p>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        // ==========================================
+        // 6. 燒烤架與調味盤 Canvas 繪圖與物理動畫
+        // ==========================================
+        const grillCanvas = document.getElementById('grill-canvas');
+        const grillCtx = grillCanvas.getContext('2d');
+        const plateCanvas = document.getElementById('plate-canvas');
+        const plateCtx = plateCanvas.getContext('2d');
+
+        // 炭火餘燼粒子
+        const embers = Array.from({ length: 32 }, () => ({
+            x: Math.random(),
+            y: Math.random(),
+            r: 1.5 + Math.random() * 2.5,
+            speed: 0.002 + Math.random() * 0.004,
+            alpha: Math.random()
+        }));
+
+        function resizeCanvases() {
+            const gRect = grillCanvas.parentElement.getBoundingClientRect();
+            grillCanvas.width = gRect.width;
+            grillCanvas.height = gRect.height;
+
+            const pRect = plateCanvas.parentElement.getBoundingClientRect();
+            plateCanvas.width = pRect.width;
+            plateCanvas.height = pRect.height;
+        }
+        window.addEventListener('resize', resizeCanvases);
+
+        // 計算麻糬熟度對應顏色
+        function getCookColor(cookVal) {
+            // 0: 生白 (#f8fafc) -> 50: 完美微焦 (#fde68a) -> 75: 焦香金黃 (#d97706) -> 100: 黑炭 (#1c1917)
+            if (cookVal < 40) {
+                const t = cookVal / 40;
+                return lerpColor('#ffffff', '#fef3c7', t);
+            } else if (cookVal < 72) {
+                const t = (cookVal - 40) / 32;
+                return lerpColor('#fef3c7', '#f59e0b', t);
+            } else {
+                const t = Math.min(1, (cookVal - 72) / 28);
+                return lerpColor('#f59e0b', '#1c1917', t);
+            }
+        }
+
+        function lerpColor(hexA, hexB, t) {
+            const a = parseInt(hexA.slice(1), 16);
+            const b = parseInt(hexB.slice(1), 16);
+            const rA = (a >> 16) & 255, gA = (a >> 8) & 255, bA = a & 255;
+            const rB = (b >> 16) & 255, gB = (b >> 8) & 255, bB = b & 255;
+            const r = Math.round(rA + (rB - rA) * t);
+            const g = Math.round(gA + (gB - gA) * t);
+            const bl = Math.round(bA + (bB - bA) * t);
+            return `rgb(${r},${g},${bl})`;
+        }
+
+        // 繪製炭火燒烤架主循環
+        function renderGrill(dt) {
+            const w = grillCanvas.width;
+            const h = grillCanvas.height;
+            grillCtx.clearRect(0, 0, w, h);
+
+            // 1. 炭火底層紅光背景
+            const grad = grillCtx.createRadialGradient(w / 2, h * 0.6, 20, w / 2, h * 0.6, w * 0.65);
+            grad.addColorStop(0, '#7c2d12');
+            grad.addColorStop(0.5, '#431407');
+            grad.addColorStop(1, '#1c0a05');
+            grillCtx.fillStyle = grad;
+            grillCtx.fillRect(0, 0, w, h);
+
+            // 2. 繪製發紅木炭塊與上升火星
+            embers.forEach(e => {
+                e.y -= e.speed;
+                if (e.y < 0) { e.y = 1; e.x = Math.random(); }
+                const pulse = 0.5 + 0.5 * Math.sin(Date.now() * 0.006 + e.x * 10);
+                grillCtx.fillStyle = `rgba(255, ${Math.floor(100 + pulse * 120)}, 20, ${0.4 + pulse * 0.5})`;
+                grillCtx.beginPath();
+                grillCtx.arc(e.x * w, e.y * h, e.r, 0, Math.PI * 2);
+                grillCtx.fill();
+            });
+
+            // 3. 金屬烤網線條
+            grillCtx.strokeStyle = '#57534e';
+            grillCtx.lineWidth = 3;
+            const cols = 14;
+            for (let i = 1; i < cols; i++) {
+                const x = (w / cols) * i;
+                grillCtx.beginPath();
+                grillCtx.moveTo(x, 8);
+                grillCtx.lineTo(x, h - 8);
+                grillCtx.stroke();
+            }
+            grillCtx.strokeStyle = '#78716c';
+            grillCtx.lineWidth = 4;
+            [h * 0.25, h * 0.5, h * 0.75].forEach(y => {
+                grillCtx.beginPath();
+                grillCtx.moveTo(8, y);
+                grillCtx.lineTo(w - 8, y);
+                grillCtx.stroke();
+            });
+
+            // 4. 繪製 4 個烤位與麻糬本體
+            const slotWidth = w / 4;
+            for (let i = 0; i < 4; i++) {
+                const cx = slotWidth * i + slotWidth / 2;
+                const cy = h * 0.48;
+                const m = state.grillSlots[i];
+
+                // 烤位虛線框
+                grillCtx.strokeStyle = 'rgba(251, 191, 36, 0.22)';
+                grillCtx.lineWidth = 1.5;
+                grillCtx.setLineDash([5, 5]);
+                grillCtx.strokeRect(slotWidth * i + 10, 14, slotWidth - 20, h - 28);
+                grillCtx.setLineDash([]);
+
+                if (!m) {
+                    grillCtx.fillStyle = 'rgba(254, 243, 199, 0.35)';
+                    grillCtx.font = 'bold 12px "Noto Sans TC"';
+                    grillCtx.textAlign = 'center';
+                    grillCtx.fillText('點擊放麻糬', cx, cy + 4);
+                    continue;
+                }
+
+                // 翻面動畫縮放效果
+                if (m.flipAnim > 0) {
+                    m.flipAnim = Math.max(0, m.flipAnim - dt * 4);
+                }
+                const flipScaleY = m.flipAnim > 0 ? Math.abs(Math.cos(m.flipAnim * Math.PI)) : 1;
+                const flipJumpY = m.flipAnim > 0 ? -Math.sin(m.flipAnim * Math.PI) * 24 : 0;
+
+                // 受熱膨脹計算 (越熟越膨脹，烤焦則乾扁)
+                const activeCook = m.side === 'bottom' ? m.bottomCook : m.topCook;
+                const visibleCook = m.side === 'bottom' ? m.topCook : m.bottomCook;
+                const avgCook = (m.topCook + m.bottomCook) / 2;
+
+                let puff = 1 + Math.min(0.28, (avgCook / 65) * 0.28);
+                if (avgCook > 80) puff = Math.max(0.85, 1.28 - (avgCook - 80) * 0.02);
+
+                const mw = Math.min(slotWidth * 0.72, 76) * puff;
+                const mh = 44 * puff * flipScaleY;
+
+                grillCtx.save();
+                grillCtx.translate(cx, cy + flipJumpY);
+
+                // 麻糬陰影
+                grillCtx.fillStyle = 'rgba(0,0,0,0.45)';
+                grillCtx.beginPath();
+                grillCtx.ellipse(0, mh * 0.45 + 6, mw * 0.48, 8, 0, 0, Math.PI * 2);
+                grillCtx.fill();
+
+                // 麻糬本體圓角矩形
+                grillCtx.fillStyle = getCookColor(visibleCook);
+                grillCtx.beginPath();
+                grillCtx.roundRect(-mw / 2, -mh / 2, mw, mh, 16);
+                grillCtx.fill();
+
+                // 烤網焦痕條紋
+                if (visibleCook > 28) {
+                    grillCtx.strokeStyle = visibleCook > 75 ? 'rgba(0,0,0,0.75)' : 'rgba(146, 64, 14, 0.55)';
+                    grillCtx.lineWidth = 3;
+                    for (let s = -1; s <= 1; s++) {
+                        grillCtx.beginPath();
+                        grillCtx.moveTo(s * (mw * 0.24), -mh * 0.35);
+                        grillCtx.lineTo(s * (mw * 0.24), mh * 0.35);
+                        grillCtx.stroke();
+                    }
+                }
+
+                // 冒煙特效 (快烤焦時)
+                if (activeCook > 68) {
+                    grillCtx.fillStyle = activeCook > 85 ? 'rgba(30,30,30,0.6)' : 'rgba(255,255,255,0.4)';
+                    const smokeOffset = (Date.now() * 0.03) % 20;
+                    grillCtx.beginPath();
+                    grillCtx.arc(-8, -mh / 2 - smokeOffset, 6, 0, Math.PI * 2);
+                    grillCtx.arc(10, -mh / 2 - smokeOffset * 1.2, 8, 0, Math.PI * 2);
+                    grillCtx.fill();
+                }
+
+                grillCtx.restore();
+
+                // 雙面熟度指示條 (正面/背面)
+                const barW = slotWidth - 26;
+                const barX = slotWidth * i + 13;
+                const barY = h - 38;
+
+                // 背面進度條
+                drawMiniBar(grillCtx, barX, barY, barW, 6, m.bottomCook, m.side === 'bottom' ? '▼底面烤中' : '底面');
+                // 正面進度條
+                drawMiniBar(grillCtx, barX, barY + 14, barW, 6, m.topCook, m.side === 'top' ? '▼正面烤中' : '正面');
+
+                // 夾起按鈕提示標籤
+                if (m.topCook >= 35 && m.bottomCook >= 35) {
+                    grillCtx.fillStyle = avgCook > 78 ? '#dc2626' : '#10b981';
+                    grillCtx.beginPath();
+                    grillCtx.roundRect(cx - 34, 8, 68, 20, 8);
+                    grillCtx.fill();
+                    grillCtx.fillStyle = '#fff';
+                    grillCtx.font = 'bold 11px "Noto Sans TC"';
+                    grillCtx.textAlign = 'center';
+                    grillCtx.fillText(avgCook > 78 ? '快焦了!夾起' : '✨夾起裝盤', cx, 22);
+                }
+            }
+        }
+
+        function drawMiniBar(ctx, x, y, w, h, val, label) {
+            ctx.fillStyle = 'rgba(0,0,0,0.65)';
+            ctx.fillRect(x, y, w, h);
+            let col = '#f8fafc';
+            if (val >= 40 && val <= 72) col = '#22c55e';
+            else if (val > 72) col = '#ef4444';
+            ctx.fillStyle = col;
+            ctx.fillRect(x, y, w * Math.min(1, val / 100), h);
+        }
+
+        // 繪製調味盤子與淋醬/撒粉粒子動畫
+        function renderPlate(dt) {
+            const w = plateCanvas.width;
+            const h = plateCanvas.height;
+            plateCtx.clearRect(0, 0, w, h);
+
+            const cx = w / 2;
+            const cy = h * 0.56;
+
+            // 1. 繪製夜市經典免洗紙盤 / 瓷盤
+            plateCtx.fillStyle = '#e7e5e4';
+            plateCtx.beginPath();
+            plateCtx.ellipse(cx, cy + 6, Math.min(w * 0.42, 145), 42, 0, 0, Math.PI * 2);
+            plateCtx.fill();
+            plateCtx.strokeStyle = '#a8a29e';
+            plateCtx.lineWidth = 2;
+            plateCtx.stroke();
+
+            plateCtx.fillStyle = '#fafaf9';
+            plateCtx.beginPath();
+            plateCtx.ellipse(cx, cy + 3, Math.min(w * 0.35, 120), 32, 0, 0, Math.PI * 2);
+            plateCtx.fill();
+
+            const pm = state.plateMochi;
+            if (!pm) return;
+
+            // 2. 繪製盤子上的烤麻糬
+            const avgCook = (pm.topCook + pm.bottomCook) / 2;
+            const mw = 104;
+            const mh = 52;
+
+            plateCtx.save();
+            plateCtx.translate(cx, cy - 4);
+
+            plateCtx.fillStyle = getCookColor(avgCook);
+            plateCtx.beginPath();
+            plateCtx.roundRect(-mw / 2, -mh / 2, mw, mh, 18);
+            plateCtx.fill();
+
+            // 烤痕
+            if (avgCook > 28) {
+                plateCtx.strokeStyle = avgCook > 75 ? 'rgba(0,0,0,0.8)' : 'rgba(146, 64, 14, 0.5)';
+                plateCtx.lineWidth = 3.5;
+                for (let s = -1; s <= 1; s++) {
+                    plateCtx.beginPath();
+                    plateCtx.moveTo(s * 24, -mh * 0.35);
+                    plateCtx.lineTo(s * 24, mh * 0.35);
+                    plateCtx.stroke();
+                }
+            }
+
+            // 3. 繪製淋上去的流動光澤醬料 (Z字形淋醬軌跡)
+            pm.sauces.forEach((sauceId, idx) => {
+                const sObj = SAUCES.find(s => s.id === sauceId);
+                if (!sObj) return;
+                plateCtx.strokeStyle = sObj.color;
+                plateCtx.lineWidth = 7;
+                plateCtx.lineCap = 'round';
+                plateCtx.lineJoin = 'round';
+                plateCtx.beginPath();
+                const offsetY = (idx - (pm.sauces.length - 1) / 2) * 5;
+                plateCtx.moveTo(-mw * 0.36, -8 + offsetY);
+                plateCtx.lineTo(-mw * 0.12, 10 + offsetY);
+                plateCtx.lineTo(mw * 0.12, -10 + offsetY);
+                plateCtx.lineTo(mw * 0.36, 8 + offsetY);
+                plateCtx.stroke();
+
+                // 醬料高光光澤
+                plateCtx.strokeStyle = 'rgba(255,255,255,0.45)';
+                plateCtx.lineWidth = 2;
+                plateCtx.stroke();
+            });
+
+            // 4. 繪製已附著的配料顆粒 (花生粉/芝麻/海苔/皮蛋碎)
+            pm.settledToppings.forEach(pt => {
+                plateCtx.fillStyle = pt.color;
+                if (pt.isChunk) {
+                    plateCtx.fillRect(pt.x - 3, pt.y - 3, 6, 6);
+                } else {
+                    plateCtx.beginPath();
+                    plateCtx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2);
+                    plateCtx.fill();
+                }
+            });
+
+            plateCtx.restore();
+
+            // 5. 繪製空中飄落灑粉粒子動畫
+            for (let i = pm.fallingParticles.length - 1; i >= 0; i--) {
+                const p = pm.fallingParticles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.vy += 0.25;
+                plateCtx.fillStyle = p.color;
+                plateCtx.beginPath();
+                plateCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                plateCtx.fill();
+
+                if (p.y >= cy - 4 + (Math.random() * 20 - 10)) {
+                    pm.settledToppings.push({
+                        x: (Math.random() - 0.5) * (mw * 0.78),
+                        y: (Math.random() - 0.5) * (mh * 0.68),
+                        r: p.r,
+                        color: p.color,
+                        isChunk: p.isChunk
+                    });
+                    pm.fallingParticles.splice(i, 1);
+                }
+            }
+        }
+
+        let lastFrameTime = performance.now();
+        function animationLoop(now) {
+            const dt = Math.min(0.1, (now - lastFrameTime) / 1000);
+            lastFrameTime = now;
+
+            if (state.isPlaying) {
+                // 更新烤網上麻糬熟度
+                state.grillSlots.forEach((m, idx) => {
+                    if (!m) return;
+                    const cookRate = 9.5; // 每秒增加熟度
+                    if (m.side === 'bottom') {
+                        m.bottomCook = Math.min(100, m.bottomCook + cookRate * dt);
+                        if (m.bottomCook > 78 && Math.random() < 0.05) sfx.burnWarning();
+                    } else {
+                        m.topCook = Math.min(100, m.topCook + cookRate * dt);
+                        if (m.topCook > 78 && Math.random() < 0.05) sfx.burnWarning();
+                    }
+                });
+
+                // 更新客人情緒倒數
+                updateCustomers(dt);
+            }
+
+            if (!document.getElementById('game-screen').classList.contains('hidden')) {
+                renderGrill(dt);
+                renderPlate(dt);
+            }
+            requestAnimationFrame(animationLoop);
+        }
+        requestAnimationFrame(animationLoop);
+
+        // ==========================================
+        // 7. 燒烤架與調味盤操作邏輯
+        // ==========================================
+        function addMochiToGrill(preferredSlot = -1) {
+            if (!state.isPlaying) return;
+            let targetIdx = preferredSlot;
+            if (targetIdx === -1 || state.grillSlots[targetIdx] !== null) {
+                targetIdx = state.grillSlots.findIndex(s => s === null);
+            }
+            if (targetIdx === -1) {
+                showToast('烤網已經放滿 4 塊麻糬囉！', 'warn');
+                return;
+            }
+            state.grillSlots[targetIdx] = {
+                side: 'bottom', // 目前朝下受熱的面
+                bottomCook: 0,
+                topCook: 0,
+                flipAnim: 0
+            };
+            sfx.sizzle();
+        }
+
+        // 點擊烤網互動：空位放麻糬、未翻面則翻面、雙面烤熟則夾起裝盤
+        grillCanvas.addEventListener('click', (e) => {
+            if (!state.isPlaying) return;
+            const rect = grillCanvas.getBoundingClientRect();
+            const clickX = e.clientX - rect.left;
+            const slotIdx = Math.floor((clickX / rect.width) * 4);
+            if (slotIdx < 0 || slotIdx > 3) return;
+
+            const m = state.grillSlots[slotIdx];
+            if (!m) {
+                addMochiToGrill(slotIdx);
+                return;
+            }
+
+            // 判斷翻面或夾起
+            if (m.side === 'bottom' && m.bottomCook >= 25 && m.topCook < 25) {
+                // 翻面烤另一面
+                m.side = 'top';
+                m.flipAnim = 1;
+                sfx.flip();
+                sfx.sizzle();
+            } else if (m.side === 'top' && m.topCook >= 25) {
+                // 雙面都烤過了 -> 夾起放到盤子上
+                moveMochiToPlate(slotIdx);
+            } else {
+                // 手動提早翻面
+                m.side = m.side === 'bottom' ? 'top' : 'bottom';
+                m.flipAnim = 1;
+                sfx.flip();
+            }
+        });
+
+        function moveMochiToPlate(slotIdx) {
+            if (state.plateMochi !== null) {
+                showToast('盤子上已經有麻糬了！請先出餐或倒掉重做。', 'warn');
+                return;
+            }
+            const m = state.grillSlots[slotIdx];
+            state.grillSlots[slotIdx] = null;
+            state.plateMochi = {
+                topCook: m.topCook,
+                bottomCook: m.bottomCook,
+                sauces: [],
+                toppings: [],
+                settledToppings: [],
+                fallingParticles: []
+            };
+            sfx.flip();
+            updatePlateStatusUI();
+        }
+
+        function updatePlateStatusUI() {
+            const tag = document.getElementById('plate-status-tag');
+            const pm = state.plateMochi;
+            if (!pm) {
+                tag.textContent = '盤子空空的，請從烤網夾起麻糬';
+                tag.className = 'absolute top-2 left-2 bg-black/60 text-amber-200 text-[11px] px-2 py-0.5 rounded-md pointer-events-none';
+                return;
+            }
+            const avg = (pm.topCook + pm.bottomCook) / 2;
+            let cookText = '完美Q彈';
+            if (pm.topCook < 32 || pm.bottomCook < 32) cookText = '⚠️ 沒烤熟(生)';
+            else if (avg > 78) cookText = '🔥 烤過頭(焦)';
+
+            const sauceNames = pm.sauces.map(id => SAUCES.find(s => s.id === id)?.name).join('+');
+            const topNames = pm.toppings.map(id => TOPPINGS.find(t => t.id === id)?.name).join('+');
+            const flavors = [sauceNames, topNames].filter(Boolean).join(' / ') || '原味未調味';
+
+            tag.textContent = `${cookText} | ${flavors}`;
+            tag.className = 'absolute top-2 left-2 bg-amber-950/90 border border-amber-400/50 text-amber-200 text-[11px] font-bold px-2 py-0.5 rounded-md pointer-events-none';
+        }
+
+        // 初始化醬料與配料按鈕
+        function initSeasoningButtons() {
+            const sauceBox = document.getElementById('sauce-buttons');
+            sauceBox.innerHTML = '';
+            SAUCES.forEach(s => {
+                const btn = document.createElement('button');
+                btn.className = `btn-arcade bg-stone-800 hover:bg-stone-700 border text-[11px] font-bold py-1.5 px-1 rounded-xl flex flex-col items-center justify-center gap-0.5 ${s.exotic ? 'border-purple-400/60 text-purple-200' : 'border-amber-400/40 text-amber-100'}`;
+                btn.innerHTML = `<span class="text-sm">${s.icon}</span><span class="truncate w-full text-center">${s.name}</span>`;
+                btn.onclick = () => applySauce(s.id);
+                sauceBox.appendChild(btn);
+            });
+
+            const topBox = document.getElementById('topping-buttons');
+            topBox.innerHTML = '';
+            TOPPINGS.forEach(t => {
+                const btn = document.createElement('button');
+                btn.className = `btn-arcade bg-stone-800 hover:bg-stone-700 border text-[11px] font-bold py-1.5 px-1 rounded-xl flex flex-col items-center justify-center gap-0.5 ${t.exotic ? 'border-purple-400/60 text-purple-200' : 'border-amber-400/40 text-amber-100'}`;
+                btn.innerHTML = `<span class="text-sm">${t.icon}</span><span class="truncate w-full text-center">${t.name}</span>`;
+                btn.onclick = () => applyTopping(t.id);
+                topBox.appendChild(btn);
+            });
+        }
+
+        function applySauce(sauceId) {
+            if (!state.isPlaying) return;
+            if (!state.plateMochi) {
+                showToast('請先將烤好的麻糬夾到盤子上！', 'warn');
+                return;
+            }
+            if (!state.plateMochi.sauces.includes(sauceId)) {
+                state.plateMochi.sauces.push(sauceId);
+                sfx.sauce();
+                updatePlateStatusUI();
+            }
+        }
+
+        function applyTopping(toppingId) {
+            if (!state.isPlaying) return;
+            if (!state.plateMochi) {
+                showToast('請先將烤好的麻糬夾到盤子上！', 'warn');
+                return;
+            }
+            if (!state.plateMochi.toppings.includes(toppingId)) {
+                state.plateMochi.toppings.push(toppingId);
+            }
+            // 產生灑粉粒子動畫
+            const tObj = TOPPINGS.find(t => t.id === toppingId);
+            const w = plateCanvas.width;
+            for (let i = 0; i < 24; i++) {
+                state.plateMochi.fallingParticles.push({
+                    x: w / 2 + (Math.random() - 0.5) * 90,
+                    y: 8 + Math.random() * 15,
+                    vx: (Math.random() - 0.5) * 1.2,
+                    vy: 1.5 + Math.random() * 2,
+                    r: toppingId === 'century_egg' ? 3.5 : 2,
+                    color: tObj.particle,
+                    isChunk: toppingId === 'century_egg'
+                });
+            }
+            sfx.sprinkle();
+            updatePlateStatusUI();
+        }
+
+        document.getElementById('btn-trash-plate').addEventListener('click', () => {
+            if (state.plateMochi) {
+                state.plateMochi = null;
+                sfx.fail();
+                updatePlateStatusUI();
+                showToast('已將盤中麻糬清空', 'info');
+            }
+        });
+
+        // ==========================================
+        // 8. 客人生成、情緒互動與成品煉金判定
+        // ==========================================
+        function spawnCustomer(slotIdx) {
+            const cType = CUSTOMER_TYPES[Math.floor(Math.random() * CUSTOMER_TYPES.length)];
+            // 隨機組合訂單需求 (1種醬料 + 1種配料，或單純醬料/配料)
+            const wantSauce = SAUCES[Math.floor(Math.random() * SAUCES.length)];
+            const wantTopping = TOPPINGS[Math.floor(Math.random() * TOPPINGS.length)];
+
+            const diffPatience = { easy: 45, normal: 34, hard: 25 }[state.difficulty] || 34;
+            const maxPatience = diffPatience * cType.patienceMult;
+
+            state.customers[slotIdx] = {
+                id: Math.random().toString(36).slice(2),
+                ...cType,
+                wantSauce: wantSauce.id,
+                wantTopping: wantTopping.id,
+                patience: maxPatience,
+                maxPatience: maxPatience,
+                quote: cType.quotes[Math.floor(Math.random() * cType.quotes.length)],
+                mood: 'happy' // 'happy' | 'hurry' | 'angry'
+            };
+            renderCustomersUI();
+        }
+
+        function updateCustomers(dt) {
+            let needRender = false;
+            state.customers.forEach((c, idx) => {
+                if (!c) {
+                    spawnCustomer(idx);
+                    needRender = true;
+                    return;
+                }
+                c.patience -= dt;
+                const ratio = c.patience / c.maxPatience;
+                const prevMood = c.mood;
+                if (ratio > 0.5) c.mood = 'happy';
+                else if (ratio > 0.22) c.mood = 'hurry';
+                else c.mood = 'angry';
+
+                if (prevMood !== c.mood) {
+                    if (c.mood === 'hurry') c.quote = '那個...我的烤麻糬還要多久呀？💦';
+                    if (c.mood === 'angry') c.quote = '等太久了吧！我都快餓扁了！💢';
+                    needRender = true;
+                }
+
+                // 耐心歸零 -> 客人氣走並扣分
+                if (c.patience <= 0) {
+                    sfx.fail();
+                    state.combo = 0;
+                    state.failedCount++;
+                    state.score = Math.max(0, state.score - 50);
+                    showToast(`💢 ${c.name} 等太久氣走了！積分 -50`, 'error');
+                    updateHUD();
+                    spawnCustomer(idx);
+                    needRender = true;
+                }
+            });
+
+            // 更新耐心條寬度
+            state.customers.forEach((c, idx) => {
+                const bar = document.getElementById(`cust-bar-${idx}`);
+                if (bar && c) {
+                    const pct = Math.max(0, (c.patience / c.maxPatience) * 100);
+                    bar.style.width = `${pct}%`;
+                    bar.className = `h-full transition-all duration-200 ${pct > 50 ? 'bg-emerald-400' : pct > 22 ? 'bg-amber-400' : 'bg-red-500'}`;
+                }
+            });
+
+            if (needRender) renderCustomersUI();
+        }
+
+        function renderCustomersUI() {
+            const container = document.getElementById('customers-container');
+            container.innerHTML = '';
+            state.customers.forEach((c, idx) => {
+                if (!c) return;
+                const sObj = SAUCES.find(s => s.id === c.wantSauce);
+                const tObj = TOPPINGS.find(t => t.id === c.wantTopping);
+                const moodBadge = c.mood === 'happy' ? '😊 開心等待' : c.mood === 'hurry' ? '😰 著急冒汗' : '😡 瀕臨暴怒';
+
+                const card = document.createElement('div');
+                card.className = `bg-[#1f0f09] border rounded-2xl p-2.5 flex flex-col justify-between cursor-pointer transition hover:border-amber-400 ${c.mood === 'angry' ? 'border-red-500 animate-pulse' : 'border-amber-500/30'}`;
+                card.onclick = () => {
+                    // 點擊客人互動安撫，微幅增加耐心與趣味對話
+                    c.patience = Math.min(c.maxPatience, c.patience + 2.5);
+                    c.quote = '好喔謝謝老闆，慢慢烤沒關係！✨';
+                    sfx.playTone(580, 'sine', 0.1, 0.1);
+                    renderCustomersUI();
+                };
+
+                card.innerHTML = `
+                    <div>
+                        <div class="flex items-center justify-between gap-1 mb-1">
+                            <div class="flex items-center gap-1.5">
+                                <span class="text-2xl">${c.avatar}</span>
+                                <div>
+                                    <div class="text-xs font-black text-amber-200">${idx + 1}號 · ${c.name}</div>
+                                    <div class="text-[10px] text-amber-300/80">${moodBadge}</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="bg-amber-950/70 text-amber-100 text-[11px] px-2 py-1 rounded-lg mb-1.5 border border-amber-500/20">
+                            「${c.quote}」
+                        </div>
+                        <div class="flex flex-wrap items-center gap-1 text-[11px] font-bold">
+                            <span class="text-amber-300">要點：</span>
+                            <span class="bg-stone-800 px-1.5 py-0.5 rounded border border-amber-400/40">${sObj.icon}${sObj.name}</span>
+                            <span class="bg-stone-800 px-1.5 py-0.5 rounded border border-amber-400/40">${tObj.icon}${tObj.name}</span>
+                        </div>
+                    </div>
+                    <div class="w-full h-1.5 bg-stone-800 rounded-full overflow-hidden mt-2">
+                        <div id="cust-bar-${idx}" class="h-full bg-emerald-400" style="width: ${(c.patience / c.maxPatience) * 100}%"></div>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        // 判定做出來的麻糬成品與圖鑑變異
+        function evaluateMochiProduct(pm, customer) {
+            const avgCook = (pm.topCook + pm.bottomCook) / 2;
+            const isRaw = pm.topCook < 32 || pm.bottomCook < 32;
+            const isBurnt = avgCook > 78;
+            const isPerfectCook = !isRaw && !isBurnt && Math.abs(pm.topCook - pm.bottomCook) <= 18 && avgCook >= 42 && avgCook <= 68;
+
+            // 檢查圖鑑解鎖
+            if (isRaw) unlockMochiDex('raw_dough');
+            if (isBurnt) unlockMochiDex('charcoal_brick');
+            if (isPerfectCook) unlockMochiDex('god_mochi');
+
+            const exoticSauces = pm.sauces.filter(id => SAUCES.find(s => s.id === id)?.exotic);
+            if (exoticSauces.length >= 2 || (exoticSauces.length >= 1 && pm.toppings.includes('century_egg'))) {
+                unlockMochiDex('bioweapon');
+            }
+
+            // 單一口味圖鑑解鎖
+            if (!isRaw && !isBurnt) {
+                if (pm.sauces.includes('condensed_milk') && pm.toppings.includes('peanut')) unlockMochiDex('classic_peanut');
+                if (pm.sauces.includes('condensed_milk') && pm.toppings.includes('sesame')) unlockMochiDex('sesame_milk');
+                if (pm.sauces.includes('chocolate')) unlockMochiDex('choco_lover');
+                if (pm.sauces.includes('strawberry')) unlockMochiDex('berry_sweet');
+                if (pm.toppings.includes('seaweed')) unlockMochiDex('japanese_nori');
+                if (pm.sauces.includes('boba')) unlockMochiDex('boba_mania');
+                if (pm.sauces.includes('coriander')) unlockMochiDex('coriander_god');
+                if (pm.sauces.includes('wasabi')) unlockMochiDex('wasabi_shock');
+                if (pm.sauces.includes('mala')) unlockMochiDex('mala_fire');
+                if (pm.toppings.includes('century_egg')) unlockMochiDex('century_egg_special');
+            }
+
+            // 計算與客人訂單吻合度
+            if (isRaw) return { ok: false, reason: '「老闆這根本還是生麵糰啊！黏牙啦！」', delta: -40 };
+            if (isBurnt) return { ok: false, reason: '「這黑炭是能吃嗎？！退錢！」', delta: -50 };
+
+            const hasWantedSauce = pm.sauces.includes(customer.wantSauce);
+            const hasWantedTopping = pm.toppings.includes(customer.wantTopping);
+
+            if (hasWantedSauce && hasWantedTopping) {
+                const bonus = isPerfectCook ? 60 : 0;
+                const comboBonus = state.combo * 15;
+                return {
+                    ok: true,
+                    reason: isPerfectCook ? '「神級火候！太好吃了吧！！」' : '「就是這個味道！讚啦！」',
+                    delta: 120 + bonus + comboBonus
+                };
+            } else {
+                return { ok: false, reason: '「老闆你加錯口味了啦，這不是我點的！」', delta: -30 };
+            }
+        }
+
+        // 出餐按鈕點擊
+        document.querySelectorAll('.serve-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                if (!state.isPlaying) return;
+                const slotIdx = parseInt(btn.dataset.slot, 10);
+                const customer = state.customers[slotIdx];
+                if (!customer) return;
+
+                if (!state.plateMochi) {
+                    showToast('盤子上還沒有麻糬喔！', 'warn');
+                    return;
+                }
+
+                const res = evaluateMochiProduct(state.plateMochi, customer);
+                state.plateMochi = null;
+                updatePlateStatusUI();
+
+                if (res.ok) {
+                    sfx.success();
+                    state.combo++;
+                    state.completedCount++;
+                    state.score += res.delta;
+                    showToast(`✅ ${res.reason} (+${res.delta}分)`, 'success');
+                } else {
+                    sfx.fail();
+                    state.combo = 0;
+                    state.failedCount++;
+                    state.score = Math.max(0, state.score + res.delta);
+                    showToast(`❌ ${res.reason} (${res.delta}分)`, 'error');
+                }
+
+                updateHUD();
+                syncScoreToMultiplayer();
+                spawnCustomer(slotIdx);
+            });
+        });
+
+        // ==========================================
+        // 9. 4人即時連線與 AI 對手系統
+        // ==========================================
+        function setupPlayersForMatch(existingMpPlayers = null) {
+            const aiPresets = [
+                { id: 'ai_1', name: '逢甲炭烤阿嬤', isAI: true, skill: 1.05 },
+                { id: 'ai_2', name: '士林麻糬小哥', isAI: true, skill: 0.92 },
+                { id: 'ai_3', name: '瑞豐夜市霸主', isAI: true, skill: 1.15 }
+            ];
+
+            if (existingMpPlayers && existingMpPlayers.length > 0) {
+                state.players = existingMpPlayers.map(p => ({
+                    ...p,
+                    score: 0,
+                    completed: 0,
+                    failed: 0
+                }));
+                let aiIdx = 0;
+                while (state.players.length < 4) {
+                    const ai = aiPresets[aiIdx++];
+                    state.players.push({ ...ai, score: 0, completed: 0, failed: 0 });
+                }
+            } else {
+                state.players = [
+                    { id: state.userId, name: state.playerName, isAI: false, isSelf: true, score: 0, completed: 0, failed: 0 },
+                    ...aiPresets.map(ai => ({ ...ai, score: 0, completed: 0, failed: 0 }))
+                ];
+            }
+            renderLiveLeaderboard();
+        }
+
+        function tickAIOpponents() {
+            state.players.forEach(p => {
+                if (!p.isAI) return;
+                // AI 每 3 秒模擬一次完成或失誤
+                if (Math.random() < 0.42 * p.skill) {
+                    const gain = 110 + Math.floor(Math.random() * 55);
+                    p.score += gain;
+                    p.completed++;
+                } else if (Math.random() < 0.08) {
+                    p.score = Math.max(0, p.score - 30);
+                    p.failed++;
+                }
+            });
+            renderLiveLeaderboard();
+        }
+
+        function renderLiveLeaderboard() {
+            // 同步更新自己的分數到陣列
+            const selfPlayer = state.players.find(p => p.id === state.userId || p.isSelf);
+            if (selfPlayer) {
+                selfPlayer.score = state.score;
+                selfPlayer.completed = state.completedCount;
+                selfPlayer.failed = state.failedCount;
+            }
+
+            const sorted = [...state.players].sort((a, b) => b.score - a.score);
+            const board = document.getElementById('live-leaderboard');
+            board.innerHTML = '';
+
+            sorted.forEach((p, rankIdx) => {
+                const isMe = p.id === state.userId || p.isSelf;
+                const medals = ['🥇', '🥈', '🥉', '4️⃣'];
+                const card = document.createElement('div');
+                card.className = `px-2 py-1.5 rounded-xl border flex flex-col justify-between ${isMe ? 'bg-amber-900/60 border-amber-400' : 'bg-stone-900/80 border-stone-700'}`;
+                card.innerHTML = `
+                    <div class="flex items-center justify-between text-[11px] font-bold truncate">
+                        <span class="truncate ${isMe ? 'text-amber-300' : 'text-stone-300'}">${medals[rankIdx]} ${p.name}</span>
+                        ${p.isAI ? '<span class="text-[9px] bg-stone-700 px-1 rounded text-stone-300">AI</span>' : ''}
+                    </div>
+                    <div class="text-sm sm:text-base font-black font-mono ${isMe ? 'text-white' : 'text-amber-400'}">${p.score} 分</div>
+                `;
+                board.appendChild(card);
+            });
+        }
+
+        // Firestore 房間建立與加入 (嚴格遵循 /artifacts/{appId}/public/data/rooms)
+        async function createMultiplayerRoom() {
+            if (!db) {
+                showToast('目前為單機環境，請直接點擊上方開始 4 人錦標賽！', 'warn');
+                return;
+            }
+            const nameInput = document.getElementById('setting-player-name').value.trim() || '阿明炭烤麻糬';
+            state.playerName = nameInput;
+            const code = Math.random().toString(36).substring(2, 6).toUpperCase();
+            state.roomId = code;
+
+            const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', code);
+            const initialData = {
+                roomId: code,
+                status: 'waiting',
+                duration: parseInt(document.getElementById('setting-duration').value, 10),
+                difficulty: document.getElementById('setting-difficulty').value,
+                hostId: state.userId,
+                players: [{ id: state.userId, name: state.playerName, score: 0, completed: 0, failed: 0, isAI: false }]
+            };
+
+            try {
+                await setDoc(roomRef, initialData);
+                subscribeRoom(code);
+                showToast(`已建立房間 ${code}，快邀請朋友輸入房號！`, 'success');
+            } catch (e) {
+                showToast('建立房間失敗，請稍後再試', 'error');
+            }
+        }
+
+        async function joinMultiplayerRoom() {
+            if (!db) {
+                showToast('目前為單機環境，請直接開始 AI 錦標賽！', 'warn');
+                return;
+            }
+            const code = document.getElementById('input-room-code').value.trim().toUpperCase();
+            if (!code) {
+                showToast('請輸入 4 碼房間代碼！', 'warn');
+                return;
+            }
+            const nameInput = document.getElementById('setting-player-name').value.trim() || '夜市攤主';
+            state.playerName = nameInput;
+
+            const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', code);
+            try {
+                const snap = await getDoc(roomRef);
+                if (!snap.exists()) {
+                    showToast('找不到該房間代碼！', 'error');
+                    return;
+                }
+                const data = snap.data();
+                if (data.status !== 'waiting') {
+                    showToast('該房間比賽已經開始囉！', 'warn');
+                    return;
+                }
+                if (data.players.length >= 4) {
+                    showToast('房間人數已滿 (4/4)！', 'warn');
+                    return;
+                }
+                const updatedPlayers = [...data.players.filter(p => p.id !== state.userId), { id: state.userId, name: state.playerName, score: 0, completed: 0, failed: 0, isAI: false }];
+                await updateDoc(roomRef, { players: updatedPlayers });
+                state.roomId = code;
+                subscribeRoom(code);
+            } catch (e) {
+                showToast('加入房間發生錯誤', 'error');
+            }
+        }
+
+        function subscribeRoom(code) {
+            if (state.unsubRoom) state.unsubRoom();
+            document.getElementById('mp-idle-controls').classList.add('hidden');
+            document.getElementById('mp-room-waiting').classList.remove('hidden');
+            document.getElementById('display-room-code').textContent = code;
+
+            const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', code);
+            state.unsubRoom = onSnapshot(roomRef, (snap) => {
+                if (!snap.exists()) return;
+                const data = snap.data();
+
+                // 更新等待大廳玩家列表
+                const listEl = document.getElementById('mp-player-list');
+                listEl.innerHTML = '';
+                for (let i = 0; i < 4; i++) {
+                    const p = data.players[i];
+                    listEl.innerHTML += p
+                        ? `<div class="bg-emerald-950/70 border border-emerald-500/40 px-2.5 py-1.5 rounded-lg text-emerald-200 font-bold truncate">🟢 ${p.name}</div>`
+                        : `<div class="bg-stone-900/60 border border-stone-700 px-2.5 py-1.5 rounded-lg text-stone-400">⏳ 等待玩家加入...</div>`;
+                }
+
+                // 房主按下開始後，所有人同步進入遊戲
+                if (data.status === 'playing' && !state.isPlaying) {
+                    state.mode = 'multi';
+                    state.duration = data.duration || 90;
+                    state.difficulty = data.difficulty || 'normal';
+                    startGame(data.players);
+                }
+
+                // 比賽中同步其他真人玩家分數
+                if (data.status === 'playing' && state.isPlaying) {
+                    data.players.forEach(remoteP => {
+                        if (remoteP.id === state.userId) return;
+                        const localP = state.players.find(lp => lp.id === remoteP.id);
+                        if (localP) {
+                            localP.score = remoteP.score;
+                            localP.completed = remoteP.completed;
+                            localP.failed = remoteP.failed;
+                        }
+                    });
+                    renderLiveLeaderboard();
+                }
+            }, (err) => {
+                console.error('房間同步錯誤:', err);
+            });
+        }
+
+        async function syncScoreToMultiplayer() {
+            if (state.mode !== 'multi' || !state.roomId || !db) return;
+            try {
+                const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', state.roomId);
+                const snap = await getDoc(roomRef);
+                if (!snap.exists()) return;
+                const players = snap.data().players.map(p =>
+                    p.id === state.userId ? { ...p, score: state.score, completed: state.completedCount, failed: state.failedCount } : p
+                );
+                await updateDoc(roomRef, { players });
+            } catch (e) { /* 忽略短暫網路波動 */ }
+        }
+
+        // ==========================================
+        // 10. 比賽流程控制 (開始、計時、結算)
+        // ==========================================
+        function updateHUD() {
+            const mins = String(Math.floor(state.timeLeft / 60)).padStart(2, '0');
+            const secs = String(state.timeLeft % 60).padStart(2, '0');
+            const timerEl = document.getElementById('timer-display');
+            timerEl.textContent = `${mins}:${secs}`;
+            timerEl.className = `text-xl sm:text-2xl font-black font-mono ${state.timeLeft <= 15 ? 'text-red-400 animate-pulse' : 'text-white'}`;
+
+            document.getElementById('score-display').textContent = state.score;
+            document.getElementById('combo-display').textContent = `${state.combo}x`;
+            document.getElementById('order-stats').textContent = `完成: ${state.completedCount} | 失誤: ${state.failedCount}`;
+        }
+
+        function startGame(mpPlayers = null) {
+            state.playerName = document.getElementById('setting-player-name').value.trim() || '阿明炭烤麻糬';
+            if (!mpPlayers) {
+                state.mode = 'solo';
+                state.duration = parseInt(document.getElementById('setting-duration').value, 10);
+                state.difficulty = document.getElementById('setting-difficulty').value;
+            }
+
+            state.timeLeft = state.duration;
+            state.score = 0;
+            state.combo = 0;
+            state.completedCount = 0;
+            state.failedCount = 0;
+            state.grillSlots = [null, null, null, null];
+            state.plateMochi = null;
+            state.isPlaying = true;
+
+            setupPlayersForMatch(mpPlayers);
+
+            // 切換畫面
+            document.getElementById('lobby-screen').classList.add('hidden');
+            document.getElementById('result-screen').classList.add('hidden');
+            document.getElementById('game-screen').classList.remove('hidden');
+            document.getElementById('hud-panel').classList.remove('hidden');
+            document.getElementById('btn-quit').classList.remove('hidden');
+
+            resizeCanvases();
+            updatePlateStatusUI();
+            updateHUD();
+
+            // 生成初始 3 位客人
+            for (let i = 0; i < 3; i++) spawnCustomer(i);
+
+            sfx.startBGM();
+
+            // 主計時器
+            if (state.timerId) clearInterval(state.timerId);
+            state.timerId = setInterval(() => {
+                state.timeLeft--;
+                updateHUD();
+                if (state.timeLeft <= 0) {
+                    endGame();
+                }
+            }, 1000);
+
+            // AI 對手計時器
+            if (state.aiTimerId) clearInterval(state.aiTimerId);
+            state.aiTimerId = setInterval(tickAIOpponents, 2800);
+        }
+
+        function endGame() {
+            state.isPlaying = false;
+            clearInterval(state.timerId);
+            clearInterval(state.aiTimerId);
+            sfx.stopBGM();
+            sfx.success();
+
+            document.getElementById('game-screen').classList.add('hidden');
+            document.getElementById('hud-panel').classList.add('hidden');
+            document.getElementById('btn-quit').classList.add('hidden');
+            document.getElementById('result-screen').classList.remove('hidden');
+
+            renderFinalRankings();
+        }
+
+        function renderFinalRankings() {
+            const selfPlayer = state.players.find(p => p.id === state.userId || p.isSelf);
+            if (selfPlayer) {
+                selfPlayer.score = state.score;
+                selfPlayer.completed = state.completedCount;
+                selfPlayer.failed = state.failedCount;
+            }
+
+            const sorted = [...state.players].sort((a, b) => b.score - a.score);
+            const list = document.getElementById('final-rankings');
+            list.innerHTML = '';
+
+            const rankTitles = ['👑 夜市炭烤麻糬之神', '🥈 排隊名店金牌攤主', '🥉 人氣夜市熟手', '🍢 潛力實習學徒'];
+            const rankStyles = [
+                'bg-gradient-to-r from-amber-600/40 to-yellow-600/30 border-amber-400 scale-[1.02]',
+                'bg-stone-800/80 border-stone-400',
+                'bg-amber-950/60 border-amber-700',
+                'bg-black/50 border-stone-800'
+            ];
+
+            sorted.forEach((p, idx) => {
+                const isMe = p.id === state.userId || p.isSelf;
+                const row = document.createElement('div');
+                row.className = `p-3.5 sm:p-4 rounded-2xl border-2 flex items-center justify-between gap-3 ${rankStyles[idx]}`;
+                row.innerHTML = `
+                    <div class="flex items-center gap-3 min-w-0">
+                        <div class="text-2xl sm:text-3xl font-black w-9 text-center">${idx + 1}</div>
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-2">
+                                <span class="font-black text-base sm:text-lg text-white truncate">${p.name}</span>
+                                ${isMe ? '<span class="text-[10px] bg-amber-400 text-stone-950 font-black px-2 py-0.5 rounded-full">你</span>' : ''}
+                            </div>
+                            <div class="text-xs text-amber-300 font-bold">${rankTitles[idx]}</div>
+                        </div>
+                    </div>
+                    <div class="text-right shrink-0">
+                        <div class="text-xl sm:text-2xl font-black text-amber-400 font-mono">${p.score} 分</div>
+                        <div class="text-[11px] text-amber-200/70">完成 ${p.completed} 單 · 失誤 ${p.failed} 次</div>
+                    </div>
+                `;
+                list.appendChild(row);
+            });
+        }
+
+        // ==========================================
+        // 11. 按鈕事件綁定與初始化
+        // ==========================================
+        document.getElementById('btn-start-solo').addEventListener('click', () => startGame(null));
+        document.getElementById('btn-add-mochi').addEventListener('click', () => addMochiToGrill(-1));
+
+        document.getElementById('btn-create-room').addEventListener('click', createMultiplayerRoom);
+        document.getElementById('btn-join-room').addEventListener('click', joinMultiplayerRoom);
+        document.getElementById('btn-copy-room').addEventListener('click', () => {
+            const code = document.getElementById('display-room-code').textContent;
+            const temp = document.createElement('textarea');
+            temp.value = code;
+            document.body.appendChild(temp);
+            temp.select();
+            document.execCommand('copy');
+            temp.remove();
+            showToast(`已複製房間代碼：${code}`, 'success');
+        });
+
+        document.getElementById('btn-mp-start-now').addEventListener('click', async () => {
+            if (!db || !state.roomId) return;
+            const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', state.roomId);
+            await updateDoc(roomRef, { status: 'playing' });
+        });
+
+        document.getElementById('btn-leave-room').addEventListener('click', () => {
+            if (state.unsubRoom) state.unsubRoom();
+            state.roomId = null;
+            document.getElementById('mp-room-waiting').classList.add('hidden');
+            document.getElementById('mp-idle-controls').classList.remove('hidden');
+        });
+
+        document.getElementById('btn-quit').addEventListener('click', endGame);
+        document.getElementById('btn-play-again').addEventListener('click', () => {
+            document.getElementById('result-screen').classList.add('hidden');
+            document.getElementById('lobby-screen').classList.remove('hidden');
+        });
+
+        document.getElementById('btn-sound').addEventListener('click', (e) => {
+            const on = sfx.toggle();
+            e.currentTarget.textContent = on ? '🔊' : '🔇';
+            if (on && state.isPlaying) sfx.startBGM();
+        });
+
+        // 圖鑑開關
+        const openDex = () => {
+            renderEncyclopedia();
+            document.getElementById('encyclopedia-modal').classList.remove('hidden');
+        };
+        document.getElementById('btn-encyclopedia').addEventListener('click', openDex);
+        document.getElementById('btn-open-dex-result').addEventListener('click', openDex);
+        document.getElementById('btn-close-dex').addEventListener('click', () => {
+            document.getElementById('encyclopedia-modal').classList.add('hidden');
+        });
+
+        // 初始化介面
+        initSeasoningButtons();
+        updateDexBadge();
+    </script>
+</body>
+</html>
